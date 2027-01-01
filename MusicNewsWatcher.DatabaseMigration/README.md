@@ -2,13 +2,45 @@
 
 One-time utility for copying the existing PostgreSQL database to a local SQLite database.
 
-The utility is intentionally separate from application startup. It will never run automatically when the Desktop application starts.
+The utility is intentionally separate from application startup. It never runs automatically when the Desktop application starts.
 
-## Configuration
+## Source connection
 
-Connection strings will be supplied through User Secrets or environment variables:
+Set the PostgreSQL connection string in User Secrets (run from the repository root):
 
-- `ConnectionStrings:SourcePostgreSql`
-- `ConnectionStrings:TargetSqlite`
+```powershell
+dotnet user-secrets set "ConnectionStrings:SourcePostgreSql" "Host=localhost;Port=5432;Database=musicnewswatcher;Username=YOUR_USER;Password=YOUR_PASSWORD" --project .\MusicNewsWatcher.DatabaseMigration
+```
 
-The migration will preserve primary keys, foreign keys, timestamps, and all six application tables.
+Use the actual host, port, database name, and credentials for the existing PostgreSQL instance.
+
+The destination defaults to:
+
+`%LOCALAPPDATA%\MusicNewsWatcher\Database\musicnewswatcher.db`
+
+The destination can be overridden with the `ConnectionStrings:TargetSqlite` User Secret or the `ConnectionStrings__TargetSqlite` environment variable.
+
+## Run
+
+First run a preview. It only reads PostgreSQL and prints the row counts:
+
+```powershell
+dotnet run --project .\MusicNewsWatcher.DatabaseMigration
+```
+
+To perform the copy, explicitly pass `--execute`:
+
+```powershell
+dotnet run --project .\MusicNewsWatcher.DatabaseMigration -- --execute
+```
+
+## Safety and validation
+
+- The source PostgreSQL database is opened read-only by this utility; no source rows are changed.
+- The utility requires a new or completely empty SQLite target database. It refuses to overwrite an existing target schema.
+- Data is copied in batches of 500 rows in foreign-key order.
+- A PostgreSQL repeatable-read transaction provides a consistent source snapshot.
+- All six tables are copied with their original primary keys and values.
+- The SQLite copy is transactional. Any failure rolls it back.
+- Before commit, row counts are compared and SQLite foreign keys are checked.
+- The migration is manual and must be run only once for a given target database.
