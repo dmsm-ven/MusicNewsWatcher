@@ -92,6 +92,7 @@ public partial class App : Application
                 services.AddTransient<ArtistAddWindowViewModel>();
 
                 services.AddTransient<DownloadHistoryWindowViewModel>();
+                services.AddTransient<ProviderLogsDashboardWindowViewModel>();
                 services.AddSingleton<MusicDownloadHelper>();
 
                 services.AddViewModels();
