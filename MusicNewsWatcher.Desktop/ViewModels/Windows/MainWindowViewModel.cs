@@ -121,6 +121,12 @@ public partial class MainWindowViewModel : ObservableObject,
         dialogWindowService.ShowDownloadHistoryWindow();
     }
 
+    [RelayCommand]
+    private void OpenProviderLogsDashboard()
+    {
+        dialogWindowService.ShowProviderLogsDashboardWindow();
+    }
+
     public void Receive(AlbumChangedMessage message)
     {
         SelectedMusicProvider!.SelectedArtist!.SelectedAlbum = message.album;
