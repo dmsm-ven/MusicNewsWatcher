@@ -40,5 +40,12 @@
             ToolTip="Открыть окно с историей загрузок">
             <icons:PackIconFontAwesome Kind="ListSolid" Style="{StaticResource LargeIconSize}" />
         </Button>
+
+        <Button
+            Command="{Binding OpenProviderLogsDashboardCommand}"
+            Style="{StaticResource ToolButtonStyle}"
+            ToolTip="Открыть журнал обхода музыкальных провайдеров">
+            <icons:PackIconFontAwesome Kind="ChartBarSolid" Style="{StaticResource LargeIconSize}" />
+        </Button>
     </StackPanel>
 </UserControl>
