@@ -12,8 +12,7 @@ namespace MusicNewsWatcher.API.DataAccess
         public DbSet<SettingsEntity> Settings { get; set; }
         public DbSet<TrackDownloadHistoryEntity> DownloadHistory { get; set; }
 
-        // Создание БД (EnsureCreated) и настройка Npgsql выполняются один раз при старте приложения в Program.cs,
-        // а не при каждом создании контекста (а их создаётся очень много)
+        // Database initialization and provider configuration are performed once at application startup.
         public MusicWatcherDbContext(DbContextOptions<MusicWatcherDbContext> options) : base(options)
         {
         }
@@ -80,6 +79,11 @@ namespace MusicNewsWatcher.API.DataAccess
                 eb.Property(x => x.AlbumId).HasColumnName("albumid");
                 eb.Property(x => x.Name).HasColumnName("name");
                 eb.Property(x => x.DownloadUri).HasColumnName("downloaduri");
+
+                eb.HasMany(x => x.DownloadHistory)
+                  .WithOne(history => history.Track)
+                  .HasForeignKey(history => history.TrackId)
+                  .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Settings
