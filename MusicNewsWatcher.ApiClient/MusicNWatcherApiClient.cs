@@ -40,6 +40,17 @@ public class MusicNewsWatcherApiClient
         var providers = await response.Content.ReadFromJsonAsync<MusicProviderDto[]>(cancellationToken: cancellationToken);
         return providers ?? Array.Empty<MusicProviderDto>();
     }
+    public async Task<ProviderLogDto[]> GetProviderLogsAsync(
+        int providerId,
+        int limit = 500,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await client.GetAsync($"api/providers/{providerId}/logs?limit={limit}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var logs = await response.Content.ReadFromJsonAsync<ProviderLogDto[]>(cancellationToken: cancellationToken);
+        return logs ?? Array.Empty<ProviderLogDto>();
+    }
+
     public async Task<ArtistDto[]> GetProviderArtistsAsync(int providerId, CancellationToken cancellationToken = default)
     {
         var response = await client.GetAsync($"api/providers/{providerId}/artists", cancellationToken);
