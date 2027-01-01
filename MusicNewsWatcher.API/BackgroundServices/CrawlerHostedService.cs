@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using MusicNewsWatcher.API.Models;
 using MusicNewsWatcher.API.Services;
 using MusicNewsWatcher.Core.Models;
@@ -11,9 +12,11 @@ public sealed class CrawlerHostedService(ILogger<CrawlerHostedService> logger,
         MusicWatcherTelegramBotClient telegramBotClient,
         IMusicNewsMessageFormatter telegramBotMessageFormatter,
         MusicUpdateManager updateManager,
-        IOptionsMonitor<CrawlerConfiguration> crawlerOptions) : BackgroundService
+        IOptionsMonitor<CrawlerConfiguration> crawlerOptions,
+        IConfiguration configuration) : BackgroundService
 {
     private const int MaxArtistMessages = 5;
+    private readonly bool telegramNotificationsEnabled = configuration.GetValue("TelegramNotifications:Enabled", true);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -70,6 +73,11 @@ public sealed class CrawlerHostedService(ILogger<CrawlerHostedService> logger,
 
     private async Task SendNewAlbumsNotificationsAsync(NewAlbumsFoundEventArgs[] result)
     {
+        if (!telegramNotificationsEnabled)
+        {
+            return;
+        }
+
         try
         {
             foreach (var data in result.Take(MaxArtistMessages))
