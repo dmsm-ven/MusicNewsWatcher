@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using MusicNewsWatcher.API.Models;
 using PainvenNotificator;
 using System.Net;
+using Microsoft.Extensions.Configuration;
 
 namespace MusicNewsWatcher.API.Controllers;
 
@@ -10,11 +11,16 @@ public class AuthorizeMiddleware : IMiddleware
 {
     private readonly AuthorizeMiddlewareOptions options;
     private readonly IApiEventNotificator notificator;
+    private readonly bool telegramNotificationsEnabled;
 
-    public AuthorizeMiddleware(IOptions<AuthorizeMiddlewareOptions> options, IApiEventNotificator notificator)
+    public AuthorizeMiddleware(
+        IOptions<AuthorizeMiddlewareOptions> options,
+        IApiEventNotificator notificator,
+        IConfiguration configuration)
     {
         this.options = options.Value;
         this.notificator = notificator;
+        telegramNotificationsEnabled = configuration.GetValue("TelegramNotifications:Enabled", true);
     }
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -40,7 +46,10 @@ public class AuthorizeMiddleware : IMiddleware
         {
             if (!context.Request.Headers.TryGetValue("Authorization", out var authHeaderValue))
             {
-                _ = notificator.Notify("Попытка доступа к API без API KEY", clientIp);
+                if (telegramNotificationsEnabled)
+                {
+                    _ = notificator.Notify("Попытка доступа к API без API KEY", clientIp);
+                }
 
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await context.Response.WriteAsync("Bad Request");
@@ -49,7 +58,10 @@ public class AuthorizeMiddleware : IMiddleware
 
             if (authHeaderValue.ToString().Replace("Bearer ", string.Empty) != options.AccessToken)
             {
-                _ = notificator.Notify("Попытка доступа к API с неверным API KEY", clientIp);
+                if (telegramNotificationsEnabled)
+                {
+                    _ = notificator.Notify("Попытка доступа к API с неверным API KEY", clientIp);
+                }
 
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 await context.Response.WriteAsync("Forbidden");
