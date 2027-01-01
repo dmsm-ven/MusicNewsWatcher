@@ -14,4 +14,11 @@ public sealed class CrawlerController(MusicUpdateManager updateManager) : Contro
             ? Accepted(new { message = "Переобход запущен." })
             : Conflict(new { message = "Переобход уже выполняется." });
     }
+
+    [HttpGet]
+    [Route("api/crawler/status")]
+    public IActionResult GetCrawlerStatus()
+    {
+        return Ok(updateManager.CrawlerInProgress);
+    }
 }
