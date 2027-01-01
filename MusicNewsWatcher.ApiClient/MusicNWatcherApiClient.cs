@@ -20,12 +20,10 @@ public class MusicNewsWatcherApiClient
         }
         catch (HttpRequestException)
         {
-            // сервер недоступен
             return false;
         }
         catch (TaskCanceledException)
         {
-            // таймаут запроса
             return false;
         }
     }
@@ -46,6 +44,12 @@ public class MusicNewsWatcherApiClient
         if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return false;
         response.EnsureSuccessStatusCode();
         return true;
+    }
+    public async Task<bool> GetCrawlerStatusAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await client.GetAsync("api/crawler/status", cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<bool>(cancellationToken: cancellationToken);
     }
 
     public async Task<ProviderLogDto[]> GetProviderLogsAsync(
