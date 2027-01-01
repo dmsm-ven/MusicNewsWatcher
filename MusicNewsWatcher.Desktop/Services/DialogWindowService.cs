@@ -49,4 +49,16 @@ public class DialogWindowService(IServiceScopeFactory scopeFactory) : IDialogWin
         window.DataContext = windowVm;
         window.ShowDialog();
     }
+
+    public void ShowProviderLogsDashboardWindow()
+    {
+        using var scope = scopeFactory.CreateScope();
+
+        var windowVm = scope.ServiceProvider.GetRequiredService<ProviderLogsDashboardWindowViewModel>();
+        var window = new ProviderLogsDashboardWindow
+        {
+            DataContext = windowVm
+        };
+        window.ShowDialog();
+    }
 }
