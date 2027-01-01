@@ -79,8 +79,7 @@
                     Grid.Column="1"
                     Padding="10,5"
                     Command="{Binding RefreshCommand}"
-                    Content="Обновить"
-                    IsEnabled="{Binding SelectedProvider}" />
+                    Content="Обновить" />
             </Grid>
 
             <DataGrid
