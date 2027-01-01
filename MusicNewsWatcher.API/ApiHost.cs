@@ -26,8 +26,8 @@ public static class ApiHost
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Configuration
-            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-            .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+            .AddJsonFile("api.appsettings.json", optional: false, reloadOnChange: true)
+            .AddJsonFile($"api.appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables()
             .AddUserSecrets(UserSecretsId);
 
