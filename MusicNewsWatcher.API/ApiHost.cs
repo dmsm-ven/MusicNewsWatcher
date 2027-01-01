@@ -18,7 +18,8 @@ public static class ApiHost
 
     public static async Task<WebApplication> BuildAsync(
         string[] args,
-        bool useHttpsRedirection = true)
+        bool useHttpsRedirection = true,
+        string? urls = null)
     {
         // Required before the first Npgsql database operation.
         AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -30,6 +31,11 @@ public static class ApiHost
             .AddJsonFile($"api.appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables()
             .AddUserSecrets(UserSecretsId);
+
+        if (!string.IsNullOrWhiteSpace(urls))
+        {
+            builder.WebHost.UseUrls(urls);
+        }
 
         builder.Services.Configure<CrawlerConfiguration>(
             builder.Configuration.GetSection(nameof(CrawlerConfiguration)));
