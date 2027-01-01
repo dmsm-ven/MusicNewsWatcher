@@ -130,7 +130,11 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
         }
 
         string requestUri = provider.AlbumsUriPath(artist);
-        var doc = await GetDocument(requestUri, provider, artist.Name, cancellationToken);
+        var (doc, accessSucceeded) = await GetDocument(requestUri, provider, artist.Name, cancellationToken);
+        if (!accessSucceeded)
+        {
+            return Array.Empty<AlbumDto>();
+        }
 
         AlbumDto[] albums;
         try
@@ -194,7 +198,12 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
             return;
         }
 
-        var doc = await GetDocument(album.Uri, provider, album.Title, cancellationToken);
+        var (doc, accessSucceeded) = await GetDocument(album.Uri, provider, album.Title, cancellationToken);
+        if (!accessSucceeded)
+        {
+            return;
+        }
+
         var tracks = await provider.GetTracksAsync(album, doc);
 
         if (tracks.Length == 0)
@@ -231,7 +240,7 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
                 album.Title, newTracks.Count, tracks.Length);
     }
 
-    protected async Task<HtmlDocument> GetDocument(
+    protected async Task<(HtmlDocument Document, bool IsSuccess)> GetDocument(
         string uri,
         MusicProviderBase provider,
         string artistName,
@@ -247,7 +256,7 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
                 var content = await response.Content.ReadAsStringAsync(cancellationToken);
                 var doc = new HtmlDocument();
                 doc.LoadHtml(content);
-                return doc;
+                return (doc, true);
             }
 
             int statusCode = (int)response.StatusCode;
@@ -266,7 +275,7 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
                 $"Не удалось получить страницу: {ex.Message}", uri, null, cancellationToken);
         }
 
-        return new HtmlDocument();
+        return (new HtmlDocument(), false);
     }
 
     private async Task WriteProviderLogAsync(
