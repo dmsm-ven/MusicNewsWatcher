@@ -16,7 +16,8 @@ namespace MusicNewsWatcher.API.Services;
 public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContextFactory,
         CrawlerHttpClientProviderFactory httpClientProviderFactory,
         IOptionsMonitor<CrawlerConfiguration> crawlerOptions,
-        ILogger<MusicNewsCrawler> logger)
+        ILogger<MusicNewsCrawler> logger,
+        ProviderLogStore providerLogStore)
 {
     public async Task<IReadOnlyList<NewAlbumFoundResult>> CheckUpdatesAllAsync(IEnumerable<MusicProviderBase> musicProviders, CancellationToken stoppingToken)
     {
@@ -128,8 +129,20 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
             return Array.Empty<AlbumDto>();
         }
 
-        var doc = await GetDocument(provider.AlbumsUriPath(artist), provider, cancellationToken);
-        var albums = await provider.GetAlbumsAsync(artist, doc);
+        string requestUri = provider.AlbumsUriPath(artist);
+        var doc = await GetDocument(requestUri, provider, artist.Name, cancellationToken);
+
+        AlbumDto[] albums;
+        try
+        {
+            albums = await provider.GetAlbumsAsync(artist, doc);
+        }
+        catch (Exception ex)
+        {
+            await WriteProviderLogAsync(provider, artist.Name, "Error",
+                $"Ошибка разбора страницы: {ex.Message}", requestUri, null, cancellationToken);
+            throw;
+        }
 
         // Для сравнения достаточно адресов уже сохранённых альбомов, сами альбомы в память не загружаем
         var knownAlbumUris = (await dbContext.Albums
@@ -160,6 +173,10 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
         logger.LogInformation("{providerName} -- Парсинг новинок артиста {artistName} (ID {artistId}) выполнен за [{parseDuration}]. Новых альбомов найдено: {newAlbumsCount}",
                 provider.Name, artist.Name, artistId, sw.Elapsed, newAlbums.Count);
 
+        await WriteProviderLogAsync(provider, artist.Name, "Information",
+            $"Обход выполнен. Найдено новых альбомов: {newAlbums.Count}. Время: {sw.Elapsed.TotalSeconds:F1} сек.",
+            requestUri, null, cancellationToken);
+
         return newAlbums;
     }
 
@@ -177,7 +194,7 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
             return;
         }
 
-        var doc = await GetDocument(album.Uri, provider, cancellationToken);
+        var doc = await GetDocument(album.Uri, provider, album.Title, cancellationToken);
         var tracks = await provider.GetTracksAsync(album, doc);
 
         if (tracks.Length == 0)
@@ -214,7 +231,11 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
                 album.Title, newTracks.Count, tracks.Length);
     }
 
-    protected async Task<HtmlDocument> GetDocument(string uri, MusicProviderBase provider, CancellationToken cancellationToken = default)
+    protected async Task<HtmlDocument> GetDocument(
+        string uri,
+        MusicProviderBase provider,
+        string artistName,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -229,7 +250,10 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
                 return doc;
             }
 
-            logger.LogWarning("{providerName} -- Запрос {uri} завершился со статусом {statusCode}", provider.Name, uri, (int)response.StatusCode);
+            int statusCode = (int)response.StatusCode;
+            logger.LogWarning("{providerName} -- Запрос {uri} завершился со статусом {statusCode}", provider.Name, uri, statusCode);
+            await WriteProviderLogAsync(provider, artistName, "Error",
+                $"Ошибка доступа к сайту: HTTP {statusCode} ({response.ReasonPhrase})", uri, statusCode, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -238,9 +262,38 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
         catch (Exception ex)
         {
             logger.LogWarning(ex, "{providerName} -- Не удалось получить страницу {uri}", provider.Name, uri);
+            await WriteProviderLogAsync(provider, artistName, "Error",
+                $"Не удалось получить страницу: {ex.Message}", uri, null, cancellationToken);
         }
 
         return new HtmlDocument();
+    }
+
+    private async Task WriteProviderLogAsync(
+        MusicProviderBase provider,
+        string artistName,
+        string level,
+        string message,
+        string uri,
+        int? httpStatusCode,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await providerLogStore.AppendAsync(new ProviderLogDto(
+                DateTime.UtcNow,
+                provider.Id,
+                provider.Name,
+                artistName,
+                level,
+                message,
+                uri,
+                httpStatusCode), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Не удалось сохранить лог провайдера {providerName}", provider.Name);
+        }
     }
 
     private TimeSpan GetRequestDelay()
