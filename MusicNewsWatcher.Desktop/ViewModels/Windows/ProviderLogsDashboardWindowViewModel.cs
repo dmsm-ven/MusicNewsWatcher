@@ -82,7 +82,13 @@ public partial class ProviderLogsDashboardWindowViewModel(MusicNewsWatcherApiCli
                 Logs.Add(new ProviderLogItem
                 {
                     Timestamp = entry.TimestampUtc.ToLocalTime(),
-                    Level = entry.Level,
+                    Level = entry.Level switch
+                    {
+                        "Information" => "Успешно",
+                        "Warning" => "Предупреждение",
+                        "Error" => "Ошибка",
+                        _ => entry.Level
+                    },
                     ArtistName = entry.ArtistName,
                     Message = entry.Message,
                     Uri = entry.Uri,
