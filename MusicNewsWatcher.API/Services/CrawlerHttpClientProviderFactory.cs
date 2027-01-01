@@ -124,7 +124,7 @@ public class CrawlerHttpClientProviderFactory
                 cookieContainer.Add(cookie);
                 loadedCookies++;
             }
-            catch (Exception exception) when (exception is ArgumentException or CookieException or FormatException or ArgumentOutOfRangeException)
+            catch (Exception)
             {
                 skippedCookies++;
             }
