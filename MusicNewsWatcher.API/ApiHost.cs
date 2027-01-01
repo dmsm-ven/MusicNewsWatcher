@@ -54,6 +54,7 @@ public static class ApiHost
             builder.Configuration.GetSection(nameof(CrawlerConfiguration)));
 
         builder.Services.AddMusicNewsWatcherApi(builder.Configuration);
+        builder.Services.AddSingleton<ProviderLogStore>();
         bool telegramNotificationsEnabled =
             builder.Configuration.GetValue("TelegramNotifications:Enabled", true);
 
