@@ -44,7 +44,7 @@ public static class DependencyInjectionExtensions
                 {
                     if (updateManager.CrawlerInProgress)
                     {
-                        return Task.FromResult("Переообход сейчас в процессе выполнения");
+                        return Task.FromResult("Переобход сейчас в процессе выполнения");
                     }
 
                     string lastExecDt = updateManager.LastUpdate.ToRussianLocalTime();
@@ -138,12 +138,41 @@ public static class DependencyInjectionExtensions
     {
         services.Configure<AuthorizeMiddlewareOptions>(configuration.GetSection(nameof(AuthorizeMiddlewareOptions)));
 
+        // Keep PostgreSQL as the default for the standalone API/VPS deployment.
+        // SQLite can be selected explicitly for the local desktop deployment.
+        string databaseProvider = configuration["Database:Provider"] ?? "PostgreSql";
 
-        //MusicNewsWatcher.BotService code moved here
         services.AddDbContextFactory<MusicWatcherDbContext>(options =>
         {
-            string? connectionString = configuration["ConnectionStrings:default"];
-            options.UseNpgsql(connectionString);
+            switch (databaseProvider.Trim().ToLowerInvariant())
+            {
+                case "postgres":
+                case "postgresql":
+                    string? postgresConnectionString = configuration.GetConnectionString("default");
+                    if (string.IsNullOrWhiteSpace(postgresConnectionString))
+                    {
+                        throw new InvalidOperationException(
+                            "ConnectionStrings:default must be configured when Database:Provider is PostgreSql.");
+                    }
+
+                    options.UseNpgsql(postgresConnectionString);
+                    break;
+
+                case "sqlite":
+                    string? sqliteConnectionString = configuration.GetConnectionString("sqlite");
+                    if (string.IsNullOrWhiteSpace(sqliteConnectionString))
+                    {
+                        throw new InvalidOperationException(
+                            "ConnectionStrings:sqlite must be configured when Database:Provider is Sqlite.");
+                    }
+
+                    options.UseSqlite(sqliteConnectionString);
+                    break;
+
+                default:
+                    throw new InvalidOperationException(
+                        $"Unsupported database provider '{databaseProvider}'. Supported values: PostgreSql, Sqlite.");
+            }
         });
 
         services.AddHttpClient();
@@ -152,7 +181,6 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<MusicUpdateManager>();
         services.AddSingleton<MusicProviderBase, MusifyMusicProvider>();
         //services.AddSingleton<MusicProviderBase, BandcampMusicProvider>();
-
 
         return services;
     }
