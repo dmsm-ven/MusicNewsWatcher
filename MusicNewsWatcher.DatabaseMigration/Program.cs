@@ -1,4 +1,6 @@
 using System.Data;
+using System.IO;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using MusicNewsWatcher.API.DataAccess;
@@ -25,8 +27,21 @@ internal static class Program
             string sourceConnectionString = configuration.GetConnectionString("SourcePostgreSql")
                 ?? throw new InvalidOperationException("ConnectionStrings:SourcePostgreSql is not configured.");
 
+            string defaultDatabasePath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "MusicNewsWatcher", "Database", "musicnewswatcher.db");
+
             string targetConnectionString = configuration.GetConnectionString("TargetSqlite")
-                ?? throw new InvalidOperationException("ConnectionStrings:TargetSqlite is not configured.");
+                ?? $"Data Source={defaultDatabasePath};Foreign Keys=True";
+
+            var sqliteConnectionString = new SqliteConnectionStringBuilder(targetConnectionString);
+            if (!string.IsNullOrWhiteSpace(sqliteConnectionString.DataSource) &&
+                !string.Equals(sqliteConnectionString.DataSource, ":memory:", StringComparison.OrdinalIgnoreCase))
+            {
+                string targetDirectory = Path.GetDirectoryName(Path.GetFullPath(sqliteConnectionString.DataSource))
+                    ?? throw new InvalidOperationException("Unable to determine the SQLite database directory.");
+                Directory.CreateDirectory(targetDirectory);
+            }
 
             var sourceOptions = new DbContextOptionsBuilder<MusicWatcherDbContext>()
                 .UseNpgsql(sourceConnectionString)
@@ -40,7 +55,7 @@ internal static class Program
 
             Console.WriteLine("MusicNewsWatcher database migration");
             Console.WriteLine("Source: PostgreSQL");
-            Console.WriteLine("Target: SQLite");
+            Console.WriteLine($"Target: SQLite ({sqliteConnectionString.DataSource})");
             Console.WriteLine();
 
             DatabaseCounts sourcePreview = await GetCountsAsync(source);
@@ -182,7 +197,7 @@ internal static class Program
 
         if (batch.Count > 0)
         {
-            await SaveBatchAsync(destination, batch);
+            await SaveBatchAsync(destination, target, batch);
             copied += batch.Count;
         }
 
