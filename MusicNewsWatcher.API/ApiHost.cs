@@ -5,6 +5,7 @@ using MusicNewsWatcher.API.BackgroundServices;
 using MusicNewsWatcher.API.Controllers;
 using MusicNewsWatcher.API.DataAccess;
 using MusicNewsWatcher.API.Models;
+using MusicNewsWatcher.API.Services;
 using PainvenNotificator;
 
 namespace MusicNewsWatcher.API;
