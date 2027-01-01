@@ -44,7 +44,8 @@ public sealed class LocalApiHostedService(
             {
                 ["Database:Provider"] = "Sqlite",
                 ["ConnectionStrings:sqlite"] = $"Data Source={databasePath}",
-                ["AuthorizeMiddlewareOptions:AccessToken"] = accessToken
+                ["AuthorizeMiddlewareOptions:AccessToken"] = accessToken,
+                ["TelegramNotifications:Enabled"] = "false"
             })
             .Build();
 
