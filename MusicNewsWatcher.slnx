@@ -9,6 +9,7 @@
     <Project Path="MusicNewsWatcher.ApiClient/MusicNewsWatcher.ApiClient.csproj" Id="c79bba5b-dc70-4631-a3c6-1d78acc0d1af" />
     <Project Path="MusicNewsWatcher.Core/MusicNewsWatcher.Core.csproj" />
     <Project Path="MusicNewsWatcher.Desktop/MusicNewsWatcher.Desktop.csproj" />
+    <Project Path="MusicNewsWatcher.DatabaseMigration/MusicNewsWatcher.DatabaseMigration.csproj" />
     <Project Path="MusicNewsWatcher.TelegramBot/MusicNewsWatcher.TelegramBot.csproj" />
   </Folder>
   <Project Path="docker-compose.dcproj">
