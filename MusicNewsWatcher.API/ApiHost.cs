@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MusicNewsWatcher.API.BackgroundServices;
 using MusicNewsWatcher.API.Controllers;
@@ -19,7 +20,8 @@ public static class ApiHost
     public static async Task<WebApplication> BuildAsync(
         string[] args,
         bool useHttpsRedirection = true,
-        string? urls = null)
+        string? urls = null,
+        IConfiguration? configurationOverrides = null)
     {
         // Required before the first Npgsql database operation.
         AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -35,6 +37,13 @@ public static class ApiHost
             .AddJsonFile($"api.appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables()
             .AddUserSecrets(UserSecretsId);
+
+        // Explicit overrides are applied last so the desktop host can select
+        // its local database and share its API access token with the client.
+        if (configurationOverrides is not null)
+        {
+            builder.Configuration.AddConfiguration(configurationOverrides);
+        }
 
         if (!string.IsNullOrWhiteSpace(urls))
         {
