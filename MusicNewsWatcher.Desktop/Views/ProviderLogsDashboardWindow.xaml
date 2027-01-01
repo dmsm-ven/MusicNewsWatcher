@@ -119,16 +119,17 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <Grid Grid.Row="2" Margin="0,8,0,0">
+            <StackPanel Grid.Row="2" Margin="0,8,0,0">
                 <TextBlock
                     Foreground="Firebrick"
                     Text="{Binding ErrorMessage}"
                     TextWrapping="Wrap" />
                 <ProgressBar
                     Height="4"
+                    Margin="0,5,0,0"
                     IsIndeterminate="True"
                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}" />
-            </Grid>
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>
