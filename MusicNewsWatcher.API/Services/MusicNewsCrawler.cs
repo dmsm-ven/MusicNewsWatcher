@@ -204,7 +204,17 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
             return;
         }
 
-        var tracks = await provider.GetTracksAsync(album, doc);
+        TrackDto[] tracks;
+        try
+        {
+            tracks = await provider.GetTracksAsync(album, doc);
+        }
+        catch (Exception ex)
+        {
+            await WriteProviderLogAsync(provider, album.Title, "Error",
+                $"Ошибка разбора списка треков: {ex.Message}", album.Uri, null, cancellationToken);
+            throw;
+        }
 
         if (tracks.Length == 0)
         {
