@@ -1,4 +1,7 @@
-﻿using MusicNewsWatcher.API.MusicProviders;
+﻿using System.Diagnostics;
+using System.IO;
+using System.Net;
+using MusicNewsWatcher.API.MusicProviders;
 using MusicNewsWatcher.API.MusicProviders.Base;
 
 namespace MusicNewsWatcher.API.Services;
@@ -7,7 +10,8 @@ public class CrawlerHttpClientProviderFactory
 {
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
-    private IReadOnlyDictionary<Type, HttpClient> httpClientsMap;
+    private readonly IReadOnlyDictionary<Type, HttpClient> httpClientsMap;
+
     public CrawlerHttpClientProviderFactory()
     {
         var dic = new Dictionary<Type, HttpClient>();
@@ -19,8 +23,8 @@ public class CrawlerHttpClientProviderFactory
         var musifyHttpClient = new HttpClient(new HttpClientHandler()
         {
             UseCookies = true,
-            CookieContainer = new(),
-            AutomaticDecompression = System.Net.DecompressionMethods.Deflate | System.Net.DecompressionMethods.GZip
+            CookieContainer = LoadMusifyCookies(),
+            AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
         })
         {
             Timeout = RequestTimeout
@@ -36,6 +40,107 @@ public class CrawlerHttpClientProviderFactory
         dic[typeof(MusifyMusicProvider)] = musifyHttpClient;
 
         httpClientsMap = dic;
+    }
+
+    private static CookieContainer LoadMusifyCookies()
+    {
+        var cookieContainer = new CookieContainer();
+        var cookiesPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MusicNewsWatcher",
+            "Secrets",
+            "musify.club_cookies.txt");
+
+        if (!File.Exists(cookiesPath))
+        {
+            Trace.TraceWarning("Musify cookies file was not found: {0}", cookiesPath);
+            return cookieContainer;
+        }
+
+        var loadedCookies = 0;
+        var skippedCookies = 0;
+
+        foreach (var originalLine in File.ReadLines(cookiesPath))
+        {
+            if (string.IsNullOrWhiteSpace(originalLine))
+            {
+                continue;
+            }
+
+            var line = originalLine;
+            var isHttpOnly = line.StartsWith("#HttpOnly_", StringComparison.OrdinalIgnoreCase);
+
+            if (isHttpOnly)
+            {
+                line = line["#HttpOnly_".Length..];
+            }
+            else if (line.StartsWith('#'))
+            {
+                continue;
+            }
+
+            var parts = line.Split('\t');
+            if (parts.Length != 7)
+            {
+                skippedCookies++;
+                continue;
+            }
+
+            try
+            {
+                var domain = parts[0];
+                var path = parts[2];
+                var isSecure = parts[3].Equals("TRUE", StringComparison.OrdinalIgnoreCase);
+                var expires = parts[4];
+                var name = parts[5];
+                var value = parts[6];
+
+                if (string.IsNullOrWhiteSpace(domain) ||
+                    string.IsNullOrWhiteSpace(path) ||
+                    string.IsNullOrWhiteSpace(name))
+                {
+                    skippedCookies++;
+                    continue;
+                }
+
+                var cookie = new Cookie(name, value, path, domain)
+                {
+                    Secure = isSecure,
+                    HttpOnly = isHttpOnly
+                };
+
+                if (long.TryParse(expires, out var unixTime) && unixTime > 0)
+                {
+                    var expiration = DateTimeOffset.FromUnixTimeSeconds(unixTime);
+                    if (expiration <= DateTimeOffset.UtcNow)
+                    {
+                        skippedCookies++;
+                        continue;
+                    }
+
+                    cookie.Expires = expiration.UtcDateTime;
+                }
+
+                cookieContainer.Add(cookie);
+                loadedCookies++;
+            }
+            catch (Exception exception) when (exception is ArgumentException or CookieException or FormatException or ArgumentOutOfRangeException)
+            {
+                skippedCookies++;
+            }
+        }
+
+        Trace.TraceInformation(
+            "Loaded {0} Musify cookies from local file. Skipped: {1}.",
+            loadedCookies,
+            skippedCookies);
+
+        if (loadedCookies == 0)
+        {
+            Trace.TraceWarning("No valid Musify cookies were loaded from: {0}", cookiesPath);
+        }
+
+        return cookieContainer;
     }
 
     public HttpClient GetClientForProvider(MusicProviderBase provider)
