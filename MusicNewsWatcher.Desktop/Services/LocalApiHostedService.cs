@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -7,7 +8,7 @@ using MusicNewsWatcher.API;
 namespace MusicNewsWatcher.Desktop.Services;
 
 /// <summary>
-/// Runs the local API as part of the desktop application's Generic Host.
+/// Runs the API inside the desktop process and points it to the user's local SQLite database.
 /// </summary>
 public sealed class LocalApiHostedService(
     IConfiguration configuration,
@@ -26,14 +27,37 @@ public sealed class LocalApiHostedService(
         string url = configuration["LocalApiHosting:Url"]
             ?? throw new InvalidOperationException("LocalApiHosting:Url is not configured.");
 
+        string accessToken = configuration["ApiConnectionConfiguration:AccessToken"]
+            ?? throw new InvalidOperationException("ApiConnectionConfiguration:AccessToken is not configured in Desktop User Secrets.");
+
+        string databaseDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MusicNewsWatcher",
+            "Database");
+
+        Directory.CreateDirectory(databaseDirectory);
+
+        string databasePath = Path.Combine(databaseDirectory, "musicnewswatcher.db");
+
+        IConfiguration apiOverrides = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Provider"] = "Sqlite",
+                ["ConnectionStrings:sqlite"] = $"Data Source={databasePath}",
+                ["AuthorizeMiddlewareOptions:AccessToken"] = accessToken
+            })
+            .Build();
+
         api = await ApiHost.BuildAsync(
             [],
             useHttpsRedirection: false,
-            urls: url);
+            urls: url,
+            configurationOverrides: apiOverrides);
 
         await api.StartAsync(cancellationToken);
 
         logger.LogInformation("Local API started at {ApiUrl}.", url);
+        logger.LogInformation("Local SQLite database: {DatabasePath}.", databasePath);
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
