@@ -36,7 +36,7 @@ dotnet run --project .\MusicNewsWatcher.DatabaseMigration -- --execute
 
 ## Safety and validation
 
-- The source PostgreSQL database is opened read-only by this utility; no source rows are changed.
+- The utility only reads from PostgreSQL; it does not issue INSERT, UPDATE, or DELETE commands against the source database.
 - The utility requires a new or completely empty SQLite target database. It refuses to overwrite an existing target schema.
 - Data is copied in batches of 500 rows in foreign-key order.
 - A PostgreSQL repeatable-read transaction provides a consistent source snapshot.
