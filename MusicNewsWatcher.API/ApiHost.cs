@@ -55,7 +55,6 @@ public static class ApiHost
             builder.Configuration.GetSection(nameof(CrawlerConfiguration)));
 
         builder.Services.AddMusicNewsWatcherApi(builder.Configuration);
-        builder.Services.AddSingleton<ProviderLogStore>();
         bool telegramNotificationsEnabled =
             builder.Configuration.GetValue("TelegramNotifications:Enabled", true);
 
@@ -100,6 +99,7 @@ public static class ApiHost
             .CreateDbContextAsync())
         {
             await startupDb.Database.EnsureCreatedAsync();
+            await ProviderLogsSchemaInitializer.InitializeAsync(startupDb);
         }
 
         if (useHttpsRedirection)

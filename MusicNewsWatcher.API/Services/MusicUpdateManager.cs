@@ -99,6 +99,27 @@ public sealed class MusicUpdateManager(IEnumerable<MusicProviderBase> musicProvi
         MusicProviderBase provider = musicProviders.Single(p => p.Id == providerId);
         await crawler.RefreshAlbum(provider, albumId);
     }
+    public bool TryStartCrawler()
+    {
+        if (Interlocked.CompareExchange(ref crawlerInProgress, 1, 0) != 0)
+            return false;
+
+        _ = RunCrawlerInBackgroundAsync();
+        return true;
+    }
+
+    private async Task RunCrawlerInBackgroundAsync()
+    {
+        try
+        {
+            await RunCrawlerCoreAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Ошибка переобхода, запущенного через API");
+        }
+    }
+
     public async Task RunCrawler(CancellationToken stoppingToken = default)
     {
         if (Interlocked.CompareExchange(ref crawlerInProgress, 1, 0) != 0)
@@ -107,6 +128,11 @@ public sealed class MusicUpdateManager(IEnumerable<MusicProviderBase> musicProvi
             return;
         }
 
+        await RunCrawlerCoreAsync(stoppingToken);
+    }
+
+    private async Task RunCrawlerCoreAsync(CancellationToken stoppingToken)
+    {
         try
         {
             Stopwatch sw = Stopwatch.StartNew();

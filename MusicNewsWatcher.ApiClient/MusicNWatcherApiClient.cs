@@ -40,6 +40,14 @@ public class MusicNewsWatcherApiClient
         var providers = await response.Content.ReadFromJsonAsync<MusicProviderDto[]>(cancellationToken: cancellationToken);
         return providers ?? Array.Empty<MusicProviderDto>();
     }
+    public async Task<bool> RunCrawlerAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await client.PostAsync("api/crawler/run", new StringContent(string.Empty), cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public async Task<ProviderLogDto[]> GetProviderLogsAsync(
         int providerId,
         int limit = 500,

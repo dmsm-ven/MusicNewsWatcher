@@ -21,6 +21,13 @@
         </Button>
 
         <Button
+            Command="{Binding RunCrawlerCommand}"
+            Style="{StaticResource ToolButtonStyle}"
+            ToolTip="Запустить переобход всех музыкальных провайдеров">
+            <icons:PackIconFontAwesome Kind="PlaySolid" Style="{StaticResource LargeIconSize}" />
+        </Button>
+
+        <Button
             Command="{Binding CheckUpdatesAllCommand}"
             Style="{StaticResource ToolButtonStyle}"
             ToolTip="Закачать обновленные данные из БД">

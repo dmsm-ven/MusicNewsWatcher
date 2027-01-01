@@ -16,8 +16,7 @@ namespace MusicNewsWatcher.API.Services;
 public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContextFactory,
         CrawlerHttpClientProviderFactory httpClientProviderFactory,
         IOptionsMonitor<CrawlerConfiguration> crawlerOptions,
-        ILogger<MusicNewsCrawler> logger,
-        ProviderLogStore providerLogStore)
+        ILogger<MusicNewsCrawler> logger)
 {
     public async Task<IReadOnlyList<NewAlbumFoundResult>> CheckUpdatesAllAsync(IEnumerable<MusicProviderBase> musicProviders, CancellationToken stoppingToken)
     {
@@ -299,15 +298,19 @@ public class MusicNewsCrawler(IDbContextFactory<MusicWatcherDbContext> dbContext
     {
         try
         {
-            await providerLogStore.AppendAsync(new ProviderLogDto(
-                DateTime.UtcNow,
-                provider.Id,
-                provider.Name,
-                artistName,
-                level,
-                message,
-                uri,
-                httpStatusCode), cancellationToken);
+            await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+            dbContext.ProviderLogs.Add(new ProviderLogEntity
+            {
+                TimestampUtc = DateTime.UtcNow,
+                ProviderId = provider.Id,
+                ProviderName = provider.Name,
+                ArtistName = artistName,
+                Level = level,
+                Message = message,
+                Uri = uri,
+                HttpStatusCode = httpStatusCode
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

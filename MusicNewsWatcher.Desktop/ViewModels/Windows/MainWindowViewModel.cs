@@ -85,6 +85,23 @@ public partial class MainWindowViewModel : ObservableObject,
     }
 
     [RelayCommand]
+    private async Task RunCrawler()
+    {
+        try
+        {
+            bool started = await apiClient.RunCrawlerAsync();
+            if (started)
+                toasts.ShowSuccess("Переобход музыкальных провайдеров запущен.");
+            else
+                toasts.ShowInformation("Переобход уже выполняется.");
+        }
+        catch (Exception ex)
+        {
+            toasts.ShowError($"Не удалось запустить переобход: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
     private async Task CheckUpdatesAll()
     {
         SelectedMusicProvider = null;
