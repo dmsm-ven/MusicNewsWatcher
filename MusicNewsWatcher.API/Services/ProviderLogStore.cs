@@ -39,7 +39,7 @@ public sealed class ProviderLogStore
 
             await File.WriteAllLinesAsync(
                 filePath,
-                entries.Select(JsonSerializer.Serialize),
+                entries.Select(entry => JsonSerializer.Serialize(entry)),
                 cancellationToken);
         }
         finally
