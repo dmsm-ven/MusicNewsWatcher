@@ -24,7 +24,11 @@ public static class ApiHost
         // Required before the first Npgsql database operation.
         AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
-        var builder = WebApplication.CreateBuilder(args);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = args,
+            ContentRootPath = AppContext.BaseDirectory
+        });
 
         builder.Configuration
             .AddJsonFile("api.appsettings.json", optional: false, reloadOnChange: true)
