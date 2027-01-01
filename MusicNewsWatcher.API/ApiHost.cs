@@ -14,6 +14,8 @@ namespace MusicNewsWatcher.API;
 /// </summary>
 public static class ApiHost
 {
+    private const string UserSecretsId = "cac7025c-6db0-4d80-a2b0-7a61c056bb4c";
+
     public static async Task<WebApplication> BuildAsync(
         string[] args,
         bool useHttpsRedirection = true)
@@ -27,7 +29,7 @@ public static class ApiHost
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables()
-            .AddUserSecrets<ApiHost>();
+            .AddUserSecrets(UserSecretsId);
 
         builder.Services.Configure<CrawlerConfiguration>(
             builder.Configuration.GetSection(nameof(CrawlerConfiguration)));
@@ -84,7 +86,10 @@ public static class ApiHost
         {
             _ = Task.Run(async () =>
             {
-                ILogger<ApiHost> logger = app.Services.GetRequiredService<ILogger<ApiHost>>();
+                ILogger logger = app.Services
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger(nameof(ApiHost));
+
                 var options = app.Services.GetRequiredService<IOptions<AuthorizeMiddlewareOptions>>().Value;
 
                 logger.LogInformation(
