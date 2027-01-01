@@ -69,7 +69,7 @@
                     <TextBlock
                         FontSize="16"
                         FontWeight="SemiBold"
-                        Text="{Binding SelectedProvider.Name, TargetNullValue=Журнал обхода}" />
+                        Text="{Binding SelectedProvider.Name, TargetNullValue='Журнал обхода'}" />
                     <TextBlock
                         Margin="0,3,0,0"
                         Foreground="Gray"
