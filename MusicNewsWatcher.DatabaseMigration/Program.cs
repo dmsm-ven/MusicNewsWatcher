@@ -72,12 +72,12 @@ internal static class Program
             Console.WriteLine();
             Console.WriteLine("Copying data...");
 
-            await CopyAsync(source.MusicProviders, target.MusicProviders, "musicproviders");
-            await CopyAsync(source.Artists, target.Artists, "artists");
-            await CopyAsync(source.Albums, target.Albums, "albums");
-            await CopyAsync(source.Tracks, target.Tracks, "tracks");
-            await CopyAsync(source.Settings, target.Settings, "settings");
-            await CopyAsync(source.DownloadHistory, target.DownloadHistory, "download_hist");
+            await CopyAsync(source.MusicProviders, target.MusicProviders, target, "musicproviders");
+            await CopyAsync(source.Artists, target.Artists, target, "artists");
+            await CopyAsync(source.Albums, target.Albums, target, "albums");
+            await CopyAsync(source.Tracks, target.Tracks, target, "tracks");
+            await CopyAsync(source.Settings, target.Settings, target, "settings");
+            await CopyAsync(source.DownloadHistory, target.DownloadHistory, target, "download_hist");
 
             DatabaseCounts targetCounts = await GetCountsAsync(target);
             PrintCounts("Target SQLite", targetCounts);
@@ -161,6 +161,7 @@ internal static class Program
     private static async Task CopyAsync<TEntity>(
         IQueryable<TEntity> source,
         DbSet<TEntity> destination,
+        MusicWatcherDbContext target,
         string tableName)
         where TEntity : class
     {
@@ -173,7 +174,7 @@ internal static class Program
 
             if (batch.Count >= BatchSize)
             {
-                await SaveBatchAsync(destination, batch);
+                await SaveBatchAsync(destination, target, batch);
                 copied += batch.Count;
                 batch.Clear();
             }
@@ -188,11 +189,12 @@ internal static class Program
         Console.WriteLine($"  {tableName}: {copied} rows copied");
     }
 
-    private static async Task SaveBatchAsync<TEntity>(DbSet<TEntity> destination, List<TEntity> batch)
+    private static async Task SaveBatchAsync<TEntity>(DbSet<TEntity> destination, MusicWatcherDbContext target, List<TEntity> batch)
         where TEntity : class
     {
         destination.AddRange(batch);
-        await destination.EntityType.Model.GetDbContext().SaveChangesAsync();
+        await target.SaveChangesAsync();
+        target.ChangeTracker.Clear();
     }
 
     private static async Task ValidateForeignKeysAsync(MusicWatcherDbContext target)
