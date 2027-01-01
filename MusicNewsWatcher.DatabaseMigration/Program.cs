@@ -2,6 +2,7 @@ using System.Data;
 using System.IO;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using MusicNewsWatcher.API.DataAccess;
 
