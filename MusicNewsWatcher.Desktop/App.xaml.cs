@@ -64,8 +64,19 @@ public partial class App : Application
                 services.AddHttpClient(nameof(MusicNewsWatcherApiClient), client =>
                 {
                     var options = context.Configuration.GetSection(nameof(ApiConnectionConfiguration)).Get<ApiConnectionConfiguration>()
- ?? throw new InvalidOperationException("MusicWatcherApiConfiguration is not configured properly.");
-                    client.BaseAddress = new Uri(options.Host);
+                        ?? throw new InvalidOperationException("MusicWatcherApiConfiguration is not configured properly.");
+
+                    bool useLocalApi = context.Configuration.GetValue<bool>("LocalApiHosting:Enabled");
+                    string? apiHost = useLocalApi
+                        ? context.Configuration["LocalApiHosting:Url"]
+                        : options.Host;
+
+                    if (string.IsNullOrWhiteSpace(apiHost))
+                    {
+                        throw new InvalidOperationException("API host is not configured.");
+                    }
+
+                    client.BaseAddress = new Uri(apiHost, UriKind.Absolute);
                     client.DefaultRequestHeaders.Authorization = new("Bearer", options.AccessToken);
                 });
                 services.AddSingleton<MusicNewsWatcherApiClient>(sp =>
@@ -84,6 +95,8 @@ public partial class App : Application
                 services.AddSingleton<MusicDownloadHelper>();
 
                 services.AddViewModels();
+
+                services.AddHostedService<LocalApiHostedService>();
             })
             .Build();
     }
@@ -91,7 +104,9 @@ public partial class App : Application
     {
         try
         {
-            var apiClient = HostContainer!.Services.GetRequiredService<MusicNewsWatcherApiClient>();
+            await HostContainer!.StartAsync();
+
+            var apiClient = HostContainer.Services.GetRequiredService<MusicNewsWatcherApiClient>();
             if ((await apiClient.CheckApiStatusAsync()) == false)
             {
                 MessageBox.Show("Нет соединения с сервером", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -119,11 +134,9 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        // Host только собирался (Build) и не запускался, поэтому StopAsync не нужен, достаточно освободить ресурсы
+        // Hosted services (including the local API) must stop before the host is disposed.
+        HostContainer?.StopAsync().GetAwaiter().GetResult();
         HostContainer?.Dispose();
         base.OnExit(e);
     }
 }
-
-
-
