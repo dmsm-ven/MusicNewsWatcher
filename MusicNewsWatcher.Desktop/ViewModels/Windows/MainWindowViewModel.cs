@@ -11,6 +11,7 @@ using MusicNewsWatcher.Desktop.Models.WeakReferenceMessages;
 using MusicNewsWatcher.Desktop.ViewModels.Items;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Windows.Threading;
 
 namespace MusicNewsWatcher.Desktop.ViewModels.Windows;
 
@@ -24,6 +25,8 @@ public partial class MainWindowViewModel : ObservableObject,
     private readonly IDialogWindowService dialogWindowService;
     private readonly IOptions<MusicDownloadFolderOptions> options;
     private readonly Func<MusicProviderDto, MusicProviderViewModel> providerVmFactory;
+    private readonly DispatcherTimer crawlerStatusTimer;
+    private bool isCheckingCrawlerStatus;
 
     [ObservableProperty]
     private bool isLoading = true;
@@ -53,6 +56,9 @@ public partial class MainWindowViewModel : ObservableObject,
         this.options = options;
         this.providerVmFactory = providerVmFactory;
 
+        crawlerStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        crawlerStatusTimer.Tick += OnCrawlerStatusTimerTick;
+
         WeakReferenceMessenger.Default.Register<ProviderChangedMessage>(this);
         WeakReferenceMessenger.Default.Register<ArtistChangedMessage>(this);
         WeakReferenceMessenger.Default.Register<AlbumChangedMessage>(this);
@@ -77,7 +83,8 @@ public partial class MainWindowViewModel : ObservableObject,
     private async Task Loaded()
     {
         await CheckUpdatesAll();
-        await MonitorCrawlerStatusAsync();
+        await RefreshCrawlerStatusAsync();
+        crawlerStatusTimer.Start();
     }
 
     private bool CanRunCrawler() => !IsCrawlerRunning;
@@ -89,32 +96,40 @@ public partial class MainWindowViewModel : ObservableObject,
         try
         {
             bool started = await apiClient.RunCrawlerAsync();
-            if (!started)
-            {
-                toasts.ShowInformation("Переобход уже выполняется.");
-            }
-            else
-            {
+            if (started)
                 toasts.ShowSuccess("Переобход музыкальных провайдеров запущен.");
-            }
+            else
+                toasts.ShowInformation("Переобход уже выполняется.");
 
-            await MonitorCrawlerStatusAsync();
+            await RefreshCrawlerStatusAsync();
         }
         catch (Exception ex)
         {
-            toasts.ShowError($"Не удалось запустить или проверить переобход: {ex.Message}");
-            // Fail closed: do not re-enable the button if the server state is unknown.
+            toasts.ShowError($"Не удалось запустить переобход: {ex.Message}");
+            // Keep the command disabled until the server confirms that the crawler is idle.
         }
     }
 
-    private async Task MonitorCrawlerStatusAsync()
+    private async void OnCrawlerStatusTimerTick(object? sender, EventArgs e)
     {
-        while (true)
+        await RefreshCrawlerStatusAsync();
+    }
+
+    private async Task RefreshCrawlerStatusAsync()
+    {
+        if (isCheckingCrawlerStatus) return;
+        isCheckingCrawlerStatus = true;
+        try
         {
             IsCrawlerRunning = await apiClient.GetCrawlerStatusAsync();
-            if (!IsCrawlerRunning) return;
-
-            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+        catch
+        {
+            // Preserve the last known state if the API is temporarily unavailable.
+        }
+        finally
+        {
+            isCheckingCrawlerStatus = false;
         }
     }
 
