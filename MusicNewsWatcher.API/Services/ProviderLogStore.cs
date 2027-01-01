@@ -15,7 +15,11 @@ public sealed class ProviderLogStore
     public ProviderLogStore(IConfiguration configuration)
     {
         filePath = configuration["ProviderLogs:FilePath"]
-            ?? Path.Combine(AppContext.BaseDirectory, "logs", "provider-logs.jsonl");
+            ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "MusicNewsWatcher",
+                "Logs",
+                "provider-logs.jsonl");
     }
 
     public async Task AppendAsync(ProviderLogDto entry, CancellationToken cancellationToken = default)
