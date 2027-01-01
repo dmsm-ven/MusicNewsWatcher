@@ -23,7 +23,7 @@
         <Button
             Command="{Binding RunCrawlerCommand}"
             Style="{StaticResource ToolButtonStyle}"
-            ToolTip="Запустить переобход всех музыкальных провайдеров">
+            ToolTip="Запустить переобход">
             <icons:PackIconFontAwesome Kind="PlaySolid" Style="{StaticResource LargeIconSize}" />
         </Button>
 
