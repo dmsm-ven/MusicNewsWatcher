@@ -51,6 +51,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\MusicNewsWatcher.API\MusicNewsWatcher.API.csproj" />
 		<ProjectReference Include="..\MusicNewsWatcher.ApiClient\MusicNewsWatcher.ApiClient.csproj" />
 		<ProjectReference Include="..\MusicNewsWatcher.Core\MusicNewsWatcher.Core.csproj" />
 	</ItemGroup>
