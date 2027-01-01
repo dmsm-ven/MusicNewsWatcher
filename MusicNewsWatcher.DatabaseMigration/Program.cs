@@ -8,7 +8,7 @@ using MusicNewsWatcher.API.DataAccess;
 
 namespace MusicNewsWatcher.DatabaseMigration;
 
-internal static class Program
+internal sealed class Program
 {
     private const int BatchSize = 500;
 
@@ -21,7 +21,7 @@ internal static class Program
             IConfiguration configuration = new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
-                .AddUserSecrets("musicnewswatcher-database-migration-8c3d1a42", optional: true)
+                .AddUserSecrets<Program>(optional: true)
                 .AddEnvironmentVariables()
                 .Build();
 
