@@ -95,13 +95,13 @@
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Level}" Value="Error">
+                            <DataTrigger Binding="{Binding Level}" Value="Ошибка">
                                 <Setter Property="Foreground" Value="Firebrick" />
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding Level}" Value="Warning">
+                            <DataTrigger Binding="{Binding Level}" Value="Предупреждение">
                                 <Setter Property="Foreground" Value="DarkOrange" />
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding Level}" Value="Information">
+                            <DataTrigger Binding="{Binding Level}" Value="Успешно">
                                 <Setter Property="Foreground" Value="DarkGreen" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -112,9 +112,10 @@
                         Width="145"
                         Binding="{Binding Timestamp, StringFormat=dd.MM.yyyy HH:mm:ss}"
                         Header="Дата и время" />
-                    <DataGridTextColumn Width="85" Binding="{Binding Level}" Header="Тип" />
+                    <DataGridTextColumn Width="85" Binding="{Binding Level}" Header="Статус" />
                     <DataGridTextColumn Width="180" Binding="{Binding ArtistName}" Header="Исполнитель / альбом" />
                     <DataGridTextColumn Width="*" Binding="{Binding Message}" Header="Событие" />
+                    <DataGridTextColumn Width="220" Binding="{Binding Uri}" Header="Адрес" />
                     <DataGridTextColumn Width="75" Binding="{Binding HttpStatusCode}" Header="HTTP" />
                 </DataGrid.Columns>
             </DataGrid>
