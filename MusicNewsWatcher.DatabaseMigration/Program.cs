@@ -220,6 +220,7 @@ internal static class Program
         {
             await using var command = target.Database.GetDbConnection().CreateCommand();
             command.CommandText = "PRAGMA foreign_key_check;";
+            command.Transaction = target.Database.CurrentTransaction?.GetDbTransaction();
 
             await using var reader = await command.ExecuteReaderAsync();
             if (await reader.ReadAsync())
