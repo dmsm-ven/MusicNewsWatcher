@@ -54,6 +54,9 @@ public static class ApiHost
             builder.Configuration.GetSection(nameof(CrawlerConfiguration)));
 
         builder.Services.AddMusicNewsWatcherApi(builder.Configuration);
+        bool telegramNotificationsEnabled =
+            builder.Configuration.GetValue("TelegramNotifications:Enabled", true);
+
         builder.Services.AddTelegramBot(builder.Configuration);
         builder.Services.AddTelegramNotificationsWithGeodata(builder.Configuration, options =>
         {
@@ -61,7 +64,10 @@ public static class ApiHost
         });
 
         builder.Services.AddHostedService<CrawlerHostedService>();
-        builder.Services.AddHostedService<TelegramBotHostedService>();
+        if (telegramNotificationsEnabled)
+        {
+            builder.Services.AddHostedService<TelegramBotHostedService>();
+        }
 
         builder.Services.AddScoped<AuthorizeMiddleware>();
         // When hosted by the WPF executable, the entry assembly is Desktop rather than API.
@@ -123,8 +129,11 @@ public static class ApiHost
                     nameof(AuthorizeMiddlewareOptions.IPFilteringEnabled),
                     options.IPFilteringEnabled);
 
-                var notificator = app.Services.GetRequiredService<IApiEventNotificator>();
-                await notificator.Notify("API запущен");
+                if (telegramNotificationsEnabled)
+                {
+                    var notificator = app.Services.GetRequiredService<IApiEventNotificator>();
+                    await notificator.Notify("API запущен");
+                }
             });
         });
 
