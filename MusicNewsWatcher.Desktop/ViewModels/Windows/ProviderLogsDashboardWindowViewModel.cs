@@ -32,7 +32,7 @@ public partial class ProviderLogsDashboardWindowViewModel : ObservableObject, ID
     {
         this.apiClient = apiClient;
         refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        refreshTimer.Tick += async (_, _) => await RefreshLogsAsync();
+        refreshTimer.Tick += OnRefreshTimerTick;
     }
 
     partial void OnSelectedProviderChanged(MusicProviderDto? value)
@@ -66,6 +66,11 @@ public partial class ProviderLogsDashboardWindowViewModel : ObservableObject, ID
         }
     }
 
+    private async void OnRefreshTimerTick(object? sender, EventArgs e)
+    {
+        await RefreshLogsAsync();
+    }
+
     private Task RefreshLogsAsync()
     {
         return SelectedProvider is null ? Task.CompletedTask : LoadLogsAsync(SelectedProvider);
@@ -78,7 +83,6 @@ public partial class ProviderLogsDashboardWindowViewModel : ObservableObject, ID
         try
         {
             var result = await apiClient.GetProviderLogsAsync(provider.MusicProviderId, limit: 500);
-            // Не обновляем уже выбранного провайдера, если пользователь успел переключиться во время запроса.
             if (SelectedProvider?.MusicProviderId != provider.MusicProviderId) return;
 
             var updated = result.Select(entry => new ProviderLogItem
@@ -117,7 +121,7 @@ public partial class ProviderLogsDashboardWindowViewModel : ObservableObject, ID
     public void Dispose()
     {
         refreshTimer.Stop();
-        refreshTimer.Tick -= async (_, _) => await RefreshLogsAsync();
+        refreshTimer.Tick -= OnRefreshTimerTick;
     }
 }
 
