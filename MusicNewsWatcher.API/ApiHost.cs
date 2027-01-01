@@ -64,7 +64,10 @@ public static class ApiHost
         builder.Services.AddHostedService<TelegramBotHostedService>();
 
         builder.Services.AddScoped<AuthorizeMiddleware>();
-        builder.Services.AddControllers();
+        // When hosted by the WPF executable, the entry assembly is Desktop rather than API.
+        // Explicitly include the API assembly so its attribute-routed controllers are discovered.
+        builder.Services.AddControllers()
+            .AddApplicationPart(typeof(MusicNewsWatcherController).Assembly);
         builder.Services.AddHttpClient();
         builder.Services.AddHttpLogging(logging =>
         {
