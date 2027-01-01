@@ -45,7 +45,12 @@ public sealed class LocalApiHostedService(
                 ["Database:Provider"] = "Sqlite",
                 ["ConnectionStrings:sqlite"] = $"Data Source={databasePath}",
                 ["AuthorizeMiddlewareOptions:AccessToken"] = accessToken,
-                ["TelegramNotifications:Enabled"] = "false"
+                ["TelegramNotifications:Enabled"] = "false",
+                ["ProviderLogs:FilePath"] = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "MusicNewsWatcher",
+                    "Logs",
+                    "provider-logs.jsonl")
             })
             .Build();
 
