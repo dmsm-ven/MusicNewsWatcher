@@ -21,7 +21,7 @@ internal static class Program
             IConfiguration configuration = new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
-                .AddUserSecrets<Program>(optional: true)
+                .AddUserSecrets("musicnewswatcher-database-migration-8c3d1a42", optional: true)
                 .AddEnvironmentVariables()
                 .Build();
 
