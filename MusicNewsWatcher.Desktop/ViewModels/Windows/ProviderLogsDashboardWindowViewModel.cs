@@ -3,11 +3,16 @@ using CommunityToolkit.Mvvm.Input;
 using MusicNewsWatcher.ApiClient;
 using MusicNewsWatcher.Core.Models.Dtos;
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 
 namespace MusicNewsWatcher.Desktop.ViewModels.Windows;
 
-public partial class ProviderLogsDashboardWindowViewModel(MusicNewsWatcherApiClient apiClient) : ObservableObject
+public partial class ProviderLogsDashboardWindowViewModel : ObservableObject, IDisposable
 {
+    private readonly MusicNewsWatcherApiClient apiClient;
+    private readonly DispatcherTimer refreshTimer;
+    private bool isRefreshing;
+
     [ObservableProperty]
     private ObservableCollection<MusicProviderDto> providers = new();
 
@@ -23,12 +28,17 @@ public partial class ProviderLogsDashboardWindowViewModel(MusicNewsWatcherApiCli
     [ObservableProperty]
     private string? errorMessage;
 
+    public ProviderLogsDashboardWindowViewModel(MusicNewsWatcherApiClient apiClient)
+    {
+        this.apiClient = apiClient;
+        refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        refreshTimer.Tick += async (_, _) => await RefreshLogsAsync();
+    }
+
     partial void OnSelectedProviderChanged(MusicProviderDto? value)
     {
         if (value is not null)
-        {
             _ = LoadLogsAsync(value);
-        }
     }
 
     [RelayCommand]
@@ -36,17 +46,15 @@ public partial class ProviderLogsDashboardWindowViewModel(MusicNewsWatcherApiCli
     {
         IsLoading = true;
         ErrorMessage = null;
-
         try
         {
             var result = await apiClient.GetProvidersAsync();
             Providers.Clear();
             foreach (var provider in result)
-            {
                 Providers.Add(provider);
-            }
 
             SelectedProvider = Providers.FirstOrDefault();
+            refreshTimer.Start();
         }
         catch (Exception ex)
         {
@@ -58,53 +66,58 @@ public partial class ProviderLogsDashboardWindowViewModel(MusicNewsWatcherApiCli
         }
     }
 
-    [RelayCommand]
-    private async Task Refresh()
+    private Task RefreshLogsAsync()
     {
-        if (SelectedProvider is not null)
-        {
-            await LoadLogsAsync(SelectedProvider);
-        }
+        return SelectedProvider is null ? Task.CompletedTask : LoadLogsAsync(SelectedProvider);
     }
 
     private async Task LoadLogsAsync(MusicProviderDto provider)
     {
-        IsLoading = true;
-        ErrorMessage = null;
-
+        if (isRefreshing) return;
+        isRefreshing = true;
         try
         {
             var result = await apiClient.GetProviderLogsAsync(provider.MusicProviderId, limit: 500);
-            Logs.Clear();
+            // Не обновляем уже выбранного провайдера, если пользователь успел переключиться во время запроса.
+            if (SelectedProvider?.MusicProviderId != provider.MusicProviderId) return;
 
-            foreach (var entry in result)
+            var updated = result.Select(entry => new ProviderLogItem
             {
-                Logs.Add(new ProviderLogItem
+                Timestamp = entry.TimestampUtc.ToLocalTime(),
+                Level = entry.Level switch
                 {
-                    Timestamp = entry.TimestampUtc.ToLocalTime(),
-                    Level = entry.Level switch
-                    {
-                        "Information" => "Успешно",
-                        "Warning" => "Предупреждение",
-                        "Error" => "Ошибка",
-                        _ => entry.Level
-                    },
-                    ArtistName = entry.ArtistName,
-                    Message = entry.Message,
-                    Uri = entry.Uri,
-                    HttpStatusCode = entry.HttpStatusCode
-                });
-            }
+                    "Information" => "Успешно",
+                    "Warning" => "Предупреждение",
+                    "Error" => "Ошибка",
+                    _ => entry.Level
+                },
+                ArtistName = entry.ArtistName,
+                Message = entry.Message,
+                Uri = entry.Uri,
+                HttpStatusCode = entry.HttpStatusCode
+            }).ToArray();
+
+            Logs.Clear();
+            foreach (var entry in updated)
+                Logs.Add(entry);
+
+            ErrorMessage = null;
         }
         catch (Exception ex)
         {
-            Logs.Clear();
-            ErrorMessage = $"Не удалось загрузить журнал: {ex.Message}";
+            ErrorMessage = $"Не удалось обновить журнал: {ex.Message}";
         }
         finally
         {
+            isRefreshing = false;
             IsLoading = false;
         }
+    }
+
+    public void Dispose()
+    {
+        refreshTimer.Stop();
+        refreshTimer.Tick -= async (_, _) => await RefreshLogsAsync();
     }
 }
 
