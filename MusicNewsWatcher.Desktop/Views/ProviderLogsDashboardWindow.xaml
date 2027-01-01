@@ -60,27 +60,16 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Grid Margin="0,0,0,8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock
-                        FontSize="16"
-                        FontWeight="SemiBold"
-                        Text="{Binding SelectedProvider.Name, TargetNullValue='Журнал обхода'}" />
-                    <TextBlock
-                        Margin="0,3,0,0"
-                        Foreground="Gray"
-                        Text="Успешные обходы и ошибки доступа к сайту" />
-                </StackPanel>
-                <Button
-                    Grid.Column="1"
-                    Padding="10,5"
-                    Command="{Binding RefreshCommand}"
-                    Content="Обновить" />
-            </Grid>
+            <StackPanel Margin="0,0,0,8">
+                <TextBlock
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    Text="{Binding SelectedProvider.Name, TargetNullValue='Журнал обхода'}" />
+                <TextBlock
+                    Margin="0,3,0,0"
+                    Foreground="Gray"
+                    Text="Успешные обходы и ошибки доступа к сайту · обновление каждую секунду" />
+            </StackPanel>
 
             <DataGrid
                 Grid.Row="1"
